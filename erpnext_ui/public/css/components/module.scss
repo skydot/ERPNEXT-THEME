@@ -1,0 +1,557 @@
+/*
+ * Module pages (Application Hub): the banner, the sidebar-built "Reports &
+ * Masters" cards and recent activity added by js/adapters/v16/module_page.js, and the card
+ * treatment of the workspace and dashboard widgets under them. Applies only
+ * with the hub home and the Desk layout layer; the workspace editor
+ * (.edit-mode) keeps Frappe's own arrangement.
+ */
+$mod: 'html[data-ui-adapter="v16"][data-ui-layout="enhanced"][data-ui-shell-home="hub"] .page-container[data-eui-module]';
+
+#{$mod} {
+	--m-primary: var(--ui-primary, var(--primary));
+	--m-surface: var(--ui-surface, var(--card-bg));
+	--m-border: var(--ui-border, var(--border-color));
+	--m-text: var(--ui-text, var(--text-color));
+	--m-muted: var(--ui-text-muted, var(--text-muted));
+	--m-radius: var(--ui-card-radius, 10px);
+}
+
+/* ---------------------------------------------------------- banner */
+#{$mod} .eui-mod-banner {
+	display: flex;
+	justify-content: flex-end;
+	margin: 0 0 12px;
+}
+#{$mod} .eui-mod-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+#{$mod} .eui-mod-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 34px;
+	padding: 0 14px;
+	border-radius: 8px;
+	border: 1px solid var(--m-border);
+	background: var(--m-surface);
+	color: var(--m-text);
+	font-size: var(--ui-font-size-sm, 13px);
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: var(--ui-shadow-sm, none);
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+	.eui-ico {
+		stroke-width: 2.4;
+	}
+	&:hover {
+		border-color: var(--m-primary);
+		color: var(--m-primary);
+	}
+	&.is-primary {
+		background: var(--m-primary);
+		border-color: var(--m-primary);
+		color: #fff;
+	}
+	&.is-primary:hover {
+		background: color-mix(in srgb, var(--m-primary) 85%, #000);
+		color: #fff;
+	}
+	&:focus-visible {
+		outline: 2px solid var(--ui-focus, var(--m-primary));
+		outline-offset: 2px;
+	}
+}
+
+/* ---------------------------------------------------------- arrangement */
+/* Number cards lead (the module's key figures); charts live on the
+   Dashboard tab when the module has one. */
+#{$mod} .layout-main-section:not(.edit-mode) .codex-editor__redactor .ce-block:has(.number-widget-box) {
+	order: -1;
+}
+#{$mod}[data-eui-has-dashboard] .layout-main-section:not(.edit-mode) .codex-editor__redactor .ce-block:has(.dashboard-widget-box) {
+	display: none;
+}
+#{$mod} .layout-main-section.edit-mode .eui-mod-banner,
+#{$mod} .layout-main-section.edit-mode .eui-mod-recent {
+	display: none;
+}
+/* While the workspace is edited the sidebar cards stay in view, marked as
+   coming from the sidebar (they are not blocks of this workspace). */
+#{$mod} .eui-mod-links-note {
+	display: none;
+	margin: 0 0 10px;
+	color: var(--m-muted);
+	font-size: var(--ui-font-size-sm, 13px);
+}
+#{$mod} .layout-main-section.edit-mode .eui-mod-links {
+	opacity: 0.75;
+	.eui-mod-links-note {
+		display: block;
+	}
+}
+/* Frappe keeps the editor at least a screen tall; on a module page the
+   cards and recent activity follow the blocks directly. */
+#{$mod} .layout-main-section:not(.edit-mode) .codex-editor {
+	min-height: 0;
+	.codex-editor__redactor {
+		padding-bottom: 0 !important;
+	}
+}
+
+/* ---------------------------------------------------------- sidebar cards */
+#{$mod} .eui-mod-links {
+	margin-top: 8px;
+}
+#{$mod} .eui-mod-links-title {
+	margin: 6px 0 10px;
+	color: var(--m-text);
+	font-size: var(--ui-font-size-md, 15px);
+	font-weight: var(--ui-heading-weight, 600);
+}
+#{$mod} .eui-mod-links-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+	/* Every card as tall as the tallest, in every row; lists stay at the top. */
+	grid-auto-rows: 1fr;
+	gap: 14px;
+	align-items: stretch;
+}
+#{$mod} .eui-mod-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	background: var(--m-surface);
+	border: 1px solid var(--m-border);
+	border-top: 3px solid var(--m-primary);
+	border-radius: var(--m-radius);
+	box-shadow: var(--ui-shadow-sm, none);
+	transition: box-shadow 0.18s ease, transform 0.18s ease;
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin: 0 16px;
+		padding: 13px 0 11px;
+		border-bottom: 1px solid var(--m-border);
+	}
+	h4 {
+		margin: 0;
+		color: var(--m-text);
+		font-size: var(--ui-font-size-base, 14px);
+		font-weight: var(--ui-font-weight-semibold, 600);
+	}
+	header span {
+		min-width: 22px;
+		padding: 1px 7px;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--m-primary) 10%, var(--m-surface));
+		color: var(--m-primary);
+		font-size: 11px;
+		font-weight: 700;
+		text-align: center;
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 8px;
+	}
+	li a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 7px 8px;
+		border-radius: 8px;
+		color: var(--ui-text-secondary, var(--m-text));
+		font-size: var(--ui-font-size-sm, 13px);
+		text-decoration: none;
+		transition: background-color 0.12s ease, color 0.12s ease;
+		.eui-ico {
+			color: var(--m-muted);
+		}
+		span {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+		}
+		.eui-mod-go {
+			opacity: 0;
+			transition: opacity 0.12s ease;
+		}
+		&:hover,
+		&:focus-visible {
+			background: color-mix(in srgb, var(--m-primary) 10%, var(--m-surface));
+			color: var(--m-text);
+			font-weight: var(--ui-font-weight-semibold, 600);
+			outline: none;
+			.eui-ico {
+				color: var(--m-primary);
+			}
+			.eui-mod-go {
+				opacity: 1;
+			}
+		}
+	}
+	&:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 12px 26px -14px rgba(16, 24, 40, 0.3);
+	}
+}
+
+/* ---------------------------------------------------------- one card grid */
+/* Outside the editor every block sits on one 12-column grid: the key figures
+   share the first row evenly, and every link card (the workspace's own and
+   the sidebar's) has the same width, with each row as tall as its tallest
+   card. No half-empty rows, no 3-then-4 mix. */
+$grid: '#{$mod} .layout-main-section:not(.edit-mode) .codex-editor .codex-editor__redactor';
+
+#{$mod} .layout-main-section:not(.edit-mode) .codex-editor {
+	container-type: inline-size;
+	container-name: eui-mod;
+}
+#{$grid} {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	grid-auto-flow: row;
+	align-items: stretch;
+	> .ce-block {
+		--span: 12;
+		grid-column: span var(--span);
+		width: auto !important;
+		max-width: none !important;
+		flex: none !important;
+		display: flex;
+		min-width: 0;
+		> .ce-block__content {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			max-width: none;
+			min-width: 0;
+		}
+		> .ce-block__content > .widget,
+		> .ce-block__content > * > .widget {
+			flex: 1;
+		}
+	}
+	/* Frappe's spacers only pad its own column layout. */
+	> .ce-block:has(.widget.spacer) {
+		display: none;
+	}
+	> .ce-block:has(.number-widget-box) {
+		--span: 3;
+	}
+	> .ce-block:has(.shortcut-widget-box) {
+		--span: 3;
+	}
+	> .ce-block:has(.links-widget-box) {
+		--span: 3;
+	}
+	> .ce-block:has(.dashboard-widget-box),
+	> .ce-block:has(.quick-list-widget-box) {
+		--span: 6;
+	}
+	/* The sidebar cards join the same grid as the workspace's cards. */
+	> .eui-mod-links {
+		display: contents;
+		> .eui-mod-links-title,
+		> .eui-mod-links-note {
+			grid-column: 1 / -1;
+			margin-left: calc(0.5 * var(--ui-workspace-gap, 12px));
+			margin-right: calc(0.5 * var(--ui-workspace-gap, 12px));
+		}
+		.eui-mod-links-grid {
+			display: contents;
+		}
+		.eui-mod-card {
+			grid-column: var(--card-start, auto) / span var(--card-span, 3);
+			margin: calc(0.5 * var(--ui-workspace-gap, 12px));
+		}
+		/* Cards always start a fresh row under the key figures. */
+		.eui-mod-card:first-child {
+			--card-start: 1;
+		}
+	}
+}
+/* The key figures fill their row: 1-4 cards share it evenly. */
+#{$mod}[data-eui-numbers="1"] .layout-main-section:not(.edit-mode) .codex-editor__redactor > .ce-block:has(.number-widget-box) {
+	--span: 4;
+}
+#{$mod}[data-eui-numbers="2"] .layout-main-section:not(.edit-mode) .codex-editor__redactor > .ce-block:has(.number-widget-box) {
+	--span: 6;
+}
+#{$mod}[data-eui-numbers="3"] .layout-main-section:not(.edit-mode) .codex-editor__redactor > .ce-block:has(.number-widget-box) {
+	--span: 4;
+}
+/* Fewer columns as the page narrows (by the content's width, not the window's). */
+@container eui-mod (max-width: 1100px) {
+	#{$grid} {
+		> .ce-block:has(.links-widget-box),
+		> .ce-block:has(.shortcut-widget-box) {
+			--span: 4;
+		}
+		> .eui-mod-links {
+			--card-span: 4;
+		}
+	}
+}
+@container eui-mod (max-width: 820px) {
+	#{$grid} {
+		> .ce-block:has(.links-widget-box),
+		> .ce-block:has(.shortcut-widget-box),
+		> .ce-block:has(.number-widget-box),
+		> .ce-block:has(.dashboard-widget-box),
+		> .ce-block:has(.quick-list-widget-box) {
+			--span: 6 !important;
+		}
+		> .eui-mod-links {
+			--card-span: 6;
+		}
+	}
+}
+@container eui-mod (max-width: 540px) {
+	#{$grid} {
+		> .ce-block {
+			--span: 12 !important;
+		}
+		> .eui-mod-links {
+			--card-span: 12;
+		}
+	}
+}
+
+/* The workspace's own link cards look like the sidebar's: same padding,
+   divided title and a document mark on each row. */
+#{$mod} .layout-main-section:not(.edit-mode) .widget.links-widget-box {
+	padding: 0 0 8px;
+	.widget-head {
+		margin: 0 16px 6px;
+		padding: 13px 0 11px;
+	}
+	.widget-body {
+		padding: 0 8px;
+	}
+	.link-item {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 0;
+		padding: 7px 8px;
+		font-size: var(--ui-font-size-sm, 13px);
+		&::before {
+			content: "";
+			flex: none;
+			width: 14px;
+			height: 14px;
+			background-color: var(--m-muted);
+			-webkit-mask: var(--eui-doc-mark) center / contain no-repeat;
+			mask: var(--eui-doc-mark) center / contain no-repeat;
+		}
+		&:hover::before {
+			background-color: var(--m-primary);
+		}
+	}
+}
+#{$mod} {
+	--eui-doc-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13h6M9 17h6'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------- cards */
+/* Number cards: a left accent, a soft corner disc, a large figure. */
+#{$mod} .widget.number-widget-box {
+	position: relative;
+	overflow: hidden;
+	border-left: 3px solid var(--m-primary) !important;
+	transition: box-shadow 0.18s ease, transform 0.18s ease;
+	&::after {
+		content: "";
+		position: absolute;
+		top: -34px;
+		right: -34px;
+		width: 92px;
+		height: 92px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--m-primary) 9%, transparent);
+		pointer-events: none;
+	}
+	.number {
+		font-size: 24px;
+	}
+	&:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 10px 22px -12px rgba(16, 24, 40, 0.28);
+	}
+}
+
+/* Link cards ("Reports & Masters"): a primary top rule, a divided title
+   and highlighted rows. */
+#{$mod} .widget.links-widget-box {
+	border-top: 3px solid var(--m-primary) !important;
+	transition: box-shadow 0.18s ease, transform 0.18s ease;
+	.widget-head {
+		padding-bottom: 10px;
+		margin-bottom: 8px;
+		border-bottom: 1px solid var(--m-border);
+	}
+	.widget-head .widget-label .widget-title {
+		font-size: var(--ui-font-size-base, 14px);
+		font-weight: var(--ui-font-weight-semibold, 600);
+		color: var(--m-text);
+	}
+	.link-item {
+		border-radius: 8px;
+		padding: 6px 8px;
+		transition: background-color 0.12s ease, color 0.12s ease;
+		&:hover {
+			background-color: color-mix(in srgb, var(--m-primary) 10%, var(--m-surface));
+			.link-content {
+				color: var(--m-text);
+				font-weight: var(--ui-font-weight-semibold, 600);
+			}
+		}
+	}
+	&:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 12px 26px -14px rgba(16, 24, 40, 0.3);
+	}
+}
+
+/* Charts on the Dashboard tab. */
+#{$mod}[data-eui-module="dashboard"] .widget.dashboard-widget-box,
+#{$mod}[data-eui-module="dashboard"] .widget.number-widget-box {
+	border-radius: var(--m-radius);
+}
+#{$mod}[data-eui-module="dashboard"] .widget.dashboard-widget-box {
+	border-top: 3px solid var(--m-primary);
+	box-shadow: var(--ui-shadow-sm, none);
+}
+
+/* ---------------------------------------------------------- recent activity */
+#{$mod} .eui-mod-recent {
+	margin: 18px 0 8px;
+	border: 1px solid var(--m-border);
+	border-top: 3px solid var(--m-primary);
+	border-radius: var(--m-radius);
+	background: var(--m-surface);
+	box-shadow: var(--ui-shadow-sm, none);
+	header {
+		padding: 12px 16px 10px;
+		border-bottom: 1px solid var(--m-border);
+	}
+	h3 {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		color: var(--m-text);
+		font-size: var(--ui-font-size-base, 14px);
+		font-weight: var(--ui-font-weight-semibold, 600);
+		.eui-ico {
+			color: var(--m-primary);
+		}
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 6px;
+	}
+	li a {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 9px 10px;
+		border-radius: 8px;
+		color: var(--m-text);
+		text-decoration: none;
+		transition: background-color 0.12s ease;
+		&:hover {
+			background-color: color-mix(in srgb, var(--m-primary) 8%, var(--m-surface));
+		}
+		&:focus-visible {
+			outline: 2px solid var(--ui-focus, var(--m-primary));
+			outline-offset: -2px;
+		}
+	}
+}
+#{$mod} .eui-mod-recent-dot {
+	width: 8px;
+	height: 8px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--m-primary);
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--m-primary) 14%, transparent);
+}
+#{$mod} .eui-mod-recent-main {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+	b,
+	small {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	b {
+		font-weight: var(--ui-font-weight-medium, 500);
+	}
+	small {
+		color: var(--m-muted);
+		font-size: 12px;
+	}
+}
+#{$mod} .eui-mod-recent-status {
+	flex: none;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--ui-surface-muted, var(--gray-100));
+	color: var(--ui-text-secondary, var(--text-muted));
+	font-size: 11px;
+	font-weight: 600;
+}
+#{$mod} .eui-mod-recent-when {
+	flex: none;
+	min-width: 52px;
+	text-align: right;
+	color: var(--m-muted);
+	font-size: 12px;
+}
+#{$mod} .eui-mod-empty {
+	margin: 0;
+	padding: 16px;
+	color: var(--m-muted);
+	font-size: var(--ui-font-size-sm, 13px);
+}
+
+/* ---------------------------------------------------------- phones */
+@media (max-width: 767.98px) {
+	/* One column on phones: each card only as tall as its own list. */
+	#{$mod} .eui-mod-links-grid {
+		grid-auto-rows: auto;
+	}
+	#{$mod} .eui-mod-actions {
+		width: 100%;
+		.eui-mod-btn {
+			flex: 1;
+			justify-content: center;
+			height: 40px;
+		}
+	}
+	#{$mod} .eui-mod-recent-status {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	#{$mod} .widget.number-widget-box,
+	#{$mod} .widget.links-widget-box,
+	#{$mod} .eui-mod-card {
+		transition: none;
+		&:hover {
+			transform: none;
+		}
+	}
+}

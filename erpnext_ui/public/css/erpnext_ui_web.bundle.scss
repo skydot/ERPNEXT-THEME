@@ -1,0 +1,374 @@
+/*
+ * Login page in the product's own look (js/erpnext_ui_web.bundle.js sets
+ * body.eui-login, data-eui-login="split|centered|minimal" and the
+ * --eui-l-* colours from the site's default light theme). Nothing here
+ * applies to any other website page.
+ */
+$login: 'body[data-path="login"]';
+
+/* Until the page data arrives the stock card stays hidden, so it does not
+   flash in Frappe's own colours; the script lifts this after 1.5s at most. */
+#{$login}.eui-login-pending .page-content-wrapper {
+	visibility: hidden;
+}
+
+#{$login}.eui-login {
+	--l-primary: var(--eui-l-primary, #1d4f91);
+	--l-on-primary: var(--eui-l-primary-contrast, #fff);
+	--l-secondary: var(--eui-l-secondary, #3d7fc8);
+	--l-bg: var(--eui-l-background, #f2f5f9);
+	--l-surface: var(--eui-l-surface, #fff);
+	--l-muted-surface: var(--eui-l-surface-muted, #f2f5f9);
+	--l-text: var(--eui-l-text, #1b2533);
+	--l-text-2: var(--eui-l-text-secondary, #4c5a6d);
+	--l-muted: var(--eui-l-text-muted, #66738a);
+	--l-border: var(--eui-l-border, #dbe3ee);
+	--l-focus: var(--eui-l-focus, #2f6fc0);
+	--l-danger: var(--eui-l-danger, #c0362c);
+	--l-radius: 10px;
+	--l-brand-width: min(46vw, 640px);
+	min-height: 100vh;
+	background: var(--l-bg);
+	color: var(--l-text);
+
+	.page-content-wrapper {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 100vh;
+		padding: 32px 20px;
+	}
+	main.container {
+		max-width: 460px;
+		padding: 0;
+	}
+
+	/* The card */
+	.page-card {
+		max-width: 420px;
+		padding: 32px 30px;
+		background: var(--l-surface);
+		border: 1px solid var(--l-border);
+		border-radius: calc(var(--l-radius) + 6px);
+		box-shadow: 0 24px 48px -24px rgba(16, 24, 40, 0.25), 0 2px 6px rgba(16, 24, 40, 0.05);
+	}
+	.page-card-head {
+		gap: 18px;
+	}
+	.app-logo {
+		height: 44px;
+		width: auto;
+		max-width: 180px;
+		object-fit: contain;
+	}
+	.page-card-head h4 {
+		color: var(--l-text);
+		font-size: 24px;
+		letter-spacing: -0.01em;
+	}
+	.page-card-subtitle,
+	.sign-up-message,
+	label {
+		color: var(--l-text-2) !important;
+	}
+	a[href="#forgot"],
+	.sign-up-message a {
+		color: var(--l-primary) !important;
+		font-weight: 600;
+	}
+
+	/* Fields: Frappe sizes them through .for-login .page-card .page-card-body
+	   input[type=...], so the same depth is needed here. */
+	/* A Frappe script shows the footer with an inline display:block. */
+	.web-footer,
+	footer {
+		display: none !important;
+	}
+	.page-card .page-card-body input.form-control,
+	.form-control {
+		height: 44px;
+		border-radius: var(--l-radius);
+		border: 1px solid var(--l-border);
+		background: var(--l-surface);
+		color: var(--l-text);
+		font-size: 15px;
+		box-shadow: none;
+		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+		&:focus {
+			border-color: var(--l-focus);
+			box-shadow: 0 0 0 3px color-mix(in srgb, var(--l-focus) 22%, transparent);
+			outline: none;
+		}
+	}
+	.page-card-body.invalid .form-control {
+		border-color: var(--l-danger);
+	}
+
+	/* Primary action */
+	.es-button[data-variant="solid"],
+	.btn-primary {
+		height: 44px;
+		border: 0;
+		border-radius: var(--l-radius);
+		background: var(--l-primary) !important;
+		color: var(--l-on-primary) !important;
+		font-size: 15px;
+		font-weight: 600;
+		box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--l-primary) 80%, transparent);
+		transition: filter 0.15s ease, transform 0.15s ease;
+		&:hover {
+			filter: brightness(1.08);
+		}
+		&:active {
+			transform: translateY(1px);
+		}
+		&:focus-visible {
+			outline: 2px solid var(--l-focus);
+			outline-offset: 2px;
+		}
+	}
+	.es-button:not([data-variant="solid"]) {
+		border-radius: var(--l-radius);
+	}
+
+	/* Security code */
+	.eui-captcha-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+	}
+	.eui-captcha-img {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 120px;
+		height: 44px;
+		overflow: hidden;
+		border: 1px solid var(--l-border);
+		border-radius: var(--l-radius);
+		background: var(--l-muted-surface);
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			user-select: none;
+			-webkit-user-drag: none;
+		}
+	}
+	.eui-captcha.is-loading .eui-captcha-img img {
+		opacity: 0.35;
+	}
+	.eui-captcha-refresh {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 1px solid var(--l-border);
+		border-radius: var(--l-radius);
+		background: var(--l-surface);
+		color: var(--l-text-2);
+		cursor: pointer;
+		&:hover {
+			color: var(--l-primary);
+			border-color: var(--l-primary);
+		}
+		&:focus-visible {
+			outline: 2px solid var(--l-focus);
+			outline-offset: 2px;
+		}
+	}
+	.eui-captcha.is-loading .eui-captcha-refresh svg {
+		animation: eui-spin 0.8s linear infinite;
+	}
+	.eui-captcha-input {
+		flex: 1;
+		min-width: 0;
+		letter-spacing: 0.4em;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+		&::placeholder {
+			letter-spacing: normal;
+			font-weight: 400;
+		}
+	}
+}
+@keyframes eui-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ---------------------------------------------------------- brand panel */
+#{$login} .eui-login-brand {
+	display: none;
+}
+#{$login}.eui-login[data-eui-login="split"] {
+	.eui-login-brand {
+		position: fixed;
+		inset: 0 auto 0 0;
+		width: var(--l-brand-width);
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 32px;
+		padding: 44px 48px;
+		color: var(--l-on-primary);
+		background:
+			radial-gradient(90% 60% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
+			radial-gradient(70% 50% at 0% 100%, color-mix(in srgb, var(--l-secondary) 45%, transparent), transparent 70%),
+			linear-gradient(150deg, var(--l-primary) 0%, color-mix(in srgb, var(--l-primary) 40%, #0b1437) 100%);
+		overflow: hidden;
+		&::after {
+			content: "";
+			position: absolute;
+			right: -120px;
+			bottom: -120px;
+			width: 380px;
+			height: 380px;
+			border-radius: 50%;
+			border: 56px solid rgba(255, 255, 255, 0.06);
+			pointer-events: none;
+		}
+	}
+	.eui-login-brand-top {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		font-size: 18px;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		img {
+			width: 40px;
+			height: 40px;
+			padding: 6px;
+			border-radius: 12px;
+			background: rgba(255, 255, 255, 0.95);
+			object-fit: contain;
+		}
+	}
+	.eui-login-brand-copy {
+		max-width: 460px;
+		h1 {
+			margin: 0 0 14px;
+			color: inherit;
+			font-size: clamp(26px, 2.6vw, 38px);
+			font-weight: 700;
+			line-height: 1.15;
+			letter-spacing: -0.02em;
+		}
+		p {
+			margin: 0 0 22px;
+			color: rgba(255, 255, 255, 0.82);
+			font-size: 15px;
+			line-height: 1.6;
+		}
+		ul {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			gap: 12px;
+		}
+		li {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			font-size: 14px;
+			color: rgba(255, 255, 255, 0.92);
+			&::before {
+				content: "";
+				flex: none;
+				width: 20px;
+				height: 20px;
+				border-radius: 50%;
+				background:
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 12px no-repeat,
+					rgba(255, 255, 255, 0.18);
+			}
+		}
+	}
+	.eui-login-brand small {
+		color: rgba(255, 255, 255, 0.6);
+		font-size: 12px;
+	}
+	.page-content-wrapper {
+		margin-left: var(--l-brand-width);
+	}
+	.page-card {
+		box-shadow: none;
+		border-color: transparent;
+		background: transparent;
+	}
+	background: var(--l-surface);
+}
+
+/* Centered: a tinted canvas with the card in the middle. */
+#{$login}.eui-login[data-eui-login="centered"] {
+	background:
+		radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--l-primary) 16%, transparent), transparent 70%),
+		var(--l-bg);
+}
+
+/* Minimal: no shadow, hairline card. */
+#{$login}.eui-login[data-eui-login="minimal"] .page-card {
+	box-shadow: none;
+}
+
+/* ---------------------------------------------------------- tablets & phones */
+@media (max-width: 991.98px) {
+	#{$login}.eui-login[data-eui-login="split"] {
+		background: var(--l-bg);
+		.eui-login-brand {
+			position: relative;
+			width: auto;
+			padding: 22px 24px;
+			gap: 0;
+			&::after {
+				display: none;
+			}
+		}
+		.eui-login-brand-copy,
+		.eui-login-brand small {
+			display: none;
+		}
+		.page-content-wrapper {
+			margin-left: 0;
+			min-height: auto;
+			padding-top: 28px;
+		}
+		.page-card {
+			background: var(--l-surface);
+			border-color: var(--l-border);
+			box-shadow: 0 24px 48px -24px rgba(16, 24, 40, 0.25);
+		}
+	}
+}
+@media (max-width: 575.98px) {
+	#{$login}.eui-login {
+		.page-content-wrapper {
+			padding: 16px 12px 24px;
+		}
+		.page-card {
+			min-height: 0;
+			padding: 24px 18px;
+			border-radius: 14px;
+		}
+		/* 16px stops iOS zooming into a focused field. */
+		.page-card .page-card-body input.form-control,
+		.form-control {
+			font-size: 16px;
+		}
+		.eui-captcha-img {
+			width: 104px;
+		}
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	#{$login} .eui-captcha.is-loading .eui-captcha-refresh svg {
+		animation: none;
+	}
+}
