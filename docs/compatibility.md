@@ -5,7 +5,14 @@
 | Frappe | ERPNext | Status |
 | --- | --- | --- |
 | 16.34.0 | 16.35.0 | **Tested** (backend, frontend unit, browser end-to-end) |
+| 16.25.0 | 16.x | Adapter `v16`. Checked against the 16.25.0 source; see "Differences handled" below |
 | other 16.x | 16.x | Adapter `v16` is selected. Expected to work but not tested; the adapter maps variables that may change between minor releases |
+
+### Differences handled (16.25 to 16.34, and v17)
+
+- **Search.** v16's `frappe.search.AwesomeBar` has no `get_options`, `get_hook_results`, `merge_hook_results` or `open_option` (they arrived with v17). The home search (`home/common.js`) uses them when present and otherwise builds and opens results the way v16's own search dialog does. The sidebar Search button and Ctrl+K go to the inline search only when one is on screen, or when the user's experience home has one (Hub, Minimal, Signature); otherwise Frappe's own search dialog opens.
+- **Login security code.** Up to 16.25 the login form posts to `/login` with `cmd=login`; later releases post to `/api/method/login`. Both the browser script and `core/captcha.py` recognise a password login the way `frappe.auth` does (either form), so the code is sent and checked on every v16 release.
+- **Menu entry.** "Appearance & Theme" points at `/desk/ui-preferences`, which v16's router opens in place (`/app/...` only works through a full-page redirect).
 | 15.x | 15.x | **Not supported.** No adapter; engine stays inactive, native Desk |
 | 17.x / develop | – | **Not supported.** No adapter; engine stays inactive, native Desk |
 

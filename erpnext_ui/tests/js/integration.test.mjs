@@ -48,7 +48,7 @@ test("bootstrap starts the engine from frappe.boot and installs the v16 adapter"
 	assert.equal(frappe.routeHandlers.length, 1);
 	assert.ok(win.erpnext_ui.preferences);
 	const items = frappe.boot.navbar_settings.settings_dropdown;
-	assert.equal(items[1].route, "/app/ui-preferences", "menu item added after Toggle Theme");
+	assert.equal(items[1].route, "/desk/ui-preferences", "menu item added after Toggle Theme");
 });
 
 test("bootstrap twice keeps the first engine (duplicate bundle load)", () => {

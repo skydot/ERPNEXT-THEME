@@ -132,7 +132,9 @@
 		if (!login || typeof login.call !== "function" || login.call.__euiCaptcha) return;
 		const original = login.call;
 		const wrapped = function (args, callback, url) {
-			if (!state.captcha || url !== "/api/method/login" || !args || !args.pwd || args.otp) return original.apply(this, arguments);
+			// Newer v16 posts the login to /api/method/login; 16.25 and earlier post to /login with cmd=login.
+			const isLogin = url === "/api/method/login" || Boolean(args && args.cmd === "login");
+			if (!state.captcha || !isLogin || !args || !args.pwd || args.otp) return original.apply(this, arguments);
 			const answer = visibleAnswer();
 			if (!/^\d{4}$/.test(answer)) {
 				if (typeof login.set_status === "function") login.set_status(t("Enter the 4-digit security code"), "red");
