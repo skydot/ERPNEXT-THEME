@@ -54,6 +54,19 @@ class TestLoginCaptcha(IntegrationTestCase):
 		self.assertNotIn("captcha", frappe.local.form_dict)
 		captcha.on_login()
 
+	def test_older_v16_login_form_posting_to_login_with_cmd_is_checked(self):
+		# Frappe 16.25 and earlier: the login form posts to /login with cmd=login.
+		frappe.local.request = SimpleNamespace(path="/login")
+		frappe.local.form_dict = frappe._dict(cmd="login", usr="someone@example.com", pwd="x")
+		self.assertRaises(frappe.AuthenticationError, captcha.before_login)
+		self.assertRaises(frappe.AuthenticationError, captcha.on_login)
+		c = captcha.new()
+		frappe.local.form_dict = frappe._dict(
+			cmd="login", usr="someone@example.com", pwd="x", captcha_id=c["id"], captcha=answer_of(c)
+		)
+		captcha.before_login()
+		captcha.on_login()
+
 	def test_on_login_refuses_an_unverified_password_login(self):
 		frappe.local.form_dict = frappe._dict(usr="someone@example.com", pwd="x")
 		self.assertRaises(frappe.AuthenticationError, captcha.on_login)

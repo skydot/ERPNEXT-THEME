@@ -6,7 +6,7 @@
 import { SidebarNavigation } from "./v16/navigation.js";
 import { ModulePage } from "./v16/module_page.js";
 
-const MENU_ROUTE = "/app/ui-preferences";
+const MENU_ROUTE = "/desk/ui-preferences";
 
 export const v16Adapter = {
 	key: "v16",

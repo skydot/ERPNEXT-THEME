@@ -176,6 +176,64 @@ function awesomeBar() {
 	return searchEngine;
 }
 
+/*
+ * The awesome bar in one shape on every supported Frappe version. Frappe
+ * v17 exposes get_options, get_hook_results, merge_hook_results and
+ * open_option. Frappe v16 (16.x up to at least 16.34) has none of them: it
+ * builds the same options inside the search dialog's own input handler from
+ * set_specifics, add_defaults, build_options and deduplicate, which v16 does
+ * have. Each helper uses the native method when there is one, and otherwise
+ * repeats what v16's dialog does.
+ */
+export function searchOptions(engine, txt) {
+	if (typeof engine.get_options === "function") return engine.get_options(txt);
+	const utils = frappe.search.utils;
+	engine.global_results = [];
+	engine.options = [];
+	if (txt && txt.length > 1) {
+		const lastSpace = txt.lastIndexOf(" ");
+		if (lastSpace !== -1) engine.set_specifics(txt.slice(0, lastSpace), txt.slice(lastSpace + 1));
+		engine.add_defaults(txt);
+		engine.options = engine.options.concat(engine.build_options(txt), engine.global_results || []);
+	} else {
+		engine.options = engine.options.concat(
+			engine.deduplicate(utils.get_recent_pages(txt || "")),
+			typeof utils.get_frequent_links === "function" ? utils.get_frequent_links() : []
+		);
+	}
+	return engine.deduplicate(engine.options);
+}
+
+export function searchHookResults(engine, txt) {
+	if (typeof engine.get_hook_results === "function") return engine.get_hook_results(txt);
+	return frappe
+		.call({ method: "frappe.desk.search.awesomebar_search", args: { txt } })
+		.then((r) => (r && r.message) || []);
+}
+
+export function mergeSearchResults(engine, options, extra) {
+	if (typeof engine.merge_hook_results === "function") return engine.merge_hook_results(options, extra);
+	return engine.deduplicate(options.concat(extra)).sort((a, b) => b.index - a.index);
+}
+
+export function openSearchOption(engine, item, event = {}) {
+	if (typeof engine.open_option === "function") return engine.open_option(item, event);
+	// v16 works out a Desktop Icon's route while drawing the result row.
+	if (item.type === "Desktop Icon" && item.icon_data && frappe.utils && typeof frappe.utils.get_route_for_icon === "function") {
+		item.route = frappe.utils.get_route_for_icon(item.icon_data);
+		item.route_options = { sidebar: item.icon_data.label };
+	}
+	if (item.route_options) frappe.route_options = item.route_options;
+	if (item.onclick) return item.onclick(item.match);
+	const first = Array.isArray(item.route) ? item.route[0] : item.route;
+	if (typeof first === "string" && /^https?:\/\//i.test(first)) {
+		window.open(first, "_blank");
+		return;
+	}
+	if (event.ctrlKey || event.metaKey) frappe.open_in_new_tab = true;
+	frappe.set_route(item.route);
+}
+
 const notGlobalSearch = (item) => item && item.default !== "Search";
 
 function normalizeQuery(query) {
@@ -219,7 +277,7 @@ function attachInlineSearch(box) {
 		hide();
 		input.value = "";
 		input.blur();
-		engine.open_option(item, event || {});
+		openSearchOption(engine, item, event || {});
 	};
 	const render = () => {
 		if (document.activeElement !== input) {
@@ -249,15 +307,24 @@ function attachInlineSearch(box) {
 		const engine = awesomeBar();
 		const q = normalizeQuery(val);
 		const seq = ++searchSeq;
-		results = engine ? engine.get_options(q).filter(notGlobalSearch) : [];
+		try {
+			results = engine ? searchOptions(engine, q).filter(notGlobalSearch) : [];
+		} catch (e) {
+			console.error("erpnext_ui: search failed", e);
+			results = [];
+		}
 		activeIdx = 0;
 		render();
 		if (!engine || q.length < 2 || !frappe.boot.has_awesomebar_search) return;
-		engine.get_hook_results(q).then((extra) => {
-			if (seq !== searchSeq || !extra || !extra.length) return;
-			results = engine.merge_hook_results(results, extra).filter(notGlobalSearch);
-			render();
-		});
+		searchHookResults(engine, q)
+			.then((extra) => {
+				if (seq !== searchSeq || !extra || !extra.length) return;
+				results = mergeSearchResults(engine, results, extra).filter(notGlobalSearch);
+				render();
+			})
+			.catch(() => {
+				/* the local results stay */
+			});
 	};
 	const debouncedUpdate =
 		typeof frappe !== "undefined" && frappe.utils && frappe.utils.debounce ? frappe.utils.debounce(update, 50) : update;
@@ -300,49 +367,73 @@ function attachInlineSearch(box) {
 	};
 }
 
-/** Focus the inline search bar directly (no popup/modal). */
-export function openSearch(query = "") {
-	if (typeof document === "undefined") return;
+// Home designs that draw an inline search box ([data-eui-search]).
+const SEARCH_HOMES = ["hub", "minimal", "signature"];
+
+function visibleSearchBox() {
 	const box = document.querySelector("[data-eui-search]");
-	if (box && box.offsetParent) {
-		attachInlineSearch(box);
-		box.__euiFocus(query);
-		return;
-	}
-	if (typeof frappe !== "undefined" && typeof frappe.set_route === "function") {
-		frappe.set_route("ui-home");
-		setTimeout(() => {
-			const b = document.querySelector("[data-eui-search]");
-			if (b) {
-				attachInlineSearch(b);
-				b.__euiFocus(query);
-			}
-		}, 150);
-	}
+	return box && box.offsetParent ? box : null;
 }
 
-// Intercept sidebar Search icon clicks and Ctrl+K / Cmd+K so Frappe's default search modal does not open.
+/** True when the experience home (ui-home) is in use and has a search box. */
+function homeHasSearch() {
+	const exp = window.erpnext_ui && window.erpnext_ui.experience;
+	if (!exp || !exp.ownsHome || typeof exp.shown !== "function") return false;
+	const pack = exp.shown();
+	return Boolean(pack && pack.custom_home && pack.shell && SEARCH_HOMES.includes(pack.shell.home));
+}
+
+/**
+ * Focus the inline search bar directly (no popup/modal). Returns false when
+ * there is no inline search to go to, so the caller can leave Frappe's own
+ * search dialog to open instead.
+ */
+export function openSearch(query = "") {
+	if (typeof document === "undefined" || typeof frappe === "undefined" || !awesomeBar()) return false;
+	const box = visibleSearchBox();
+	if (box) {
+		attachInlineSearch(box);
+		box.__euiFocus(query);
+		return true;
+	}
+	if (!homeHasSearch() || typeof frappe.set_route !== "function") return false;
+	frappe.set_route("ui-home");
+	// The home bundle may still be drawing; wait for the box (about 3 s at most).
+	let tries = 0;
+	const focusWhenReady = () => {
+		const b = visibleSearchBox();
+		if (b) {
+			attachInlineSearch(b);
+			b.__euiFocus(query);
+		} else if (tries++ < 30) {
+			setTimeout(focusWhenReady, 100);
+		}
+	};
+	setTimeout(focusWhenReady, 100);
+	return true;
+}
+
+// Sidebar Search clicks and Ctrl+K / Cmd+K go to the inline search when there
+// is one. Otherwise they are left alone and Frappe's own search dialog opens.
 if (typeof document !== "undefined" && !window.__euiSearchHooked) {
 	window.__euiSearchHooked = true;
 	document.addEventListener(
 		"click",
 		(e) => {
 			const trigger = e.target && e.target.closest && e.target.closest("#navbar-modal-search, .navbar-modal-search-mobile");
-			if (!trigger) return;
+			if (!trigger || !openSearch()) return;
 			e.preventDefault();
 			e.stopPropagation();
-			openSearch();
 		},
 		true
 	);
 	document.addEventListener(
 		"keydown",
 		(e) => {
-			if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
-				e.preventDefault();
-				e.stopPropagation();
-				openSearch();
-			}
+			if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key || "").toLowerCase() !== "k") return;
+			if (!openSearch()) return;
+			e.preventDefault();
+			e.stopPropagation();
 		},
 		true
 	);

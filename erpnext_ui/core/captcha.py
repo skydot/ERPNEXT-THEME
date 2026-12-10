@@ -94,10 +94,15 @@ def verify(key, answer) -> bool:
 
 
 def _password_login() -> bool:
+	"""A password login, recognised the way frappe.auth.HTTPRequest does: the
+	login form posts to /api/method/login on newer v16 releases and to /login
+	with cmd=login on older ones (16.25 and earlier)."""
 	request = getattr(frappe.local, "request", None)
-	if not request or request.path != "/api/method/login":
+	if not request:
 		return False
 	form = frappe.local.form_dict
+	if request.path != "/api/method/login" and form.get("cmd") != "login":
+		return False
 	if form.get("otp") and form.get("tmp_id"):
 		return False
 	return bool(form.get("usr") or form.get("pwd"))
